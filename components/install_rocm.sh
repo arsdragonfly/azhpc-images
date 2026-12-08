@@ -55,10 +55,7 @@ Architectures: amd64
 Signed-By: /etc/apt/keyrings/amdrocm.gpg
 EOF
     if [[ "$(jq -r '.source // "public"' <<< "$driver_metadata")" == "private" ]]; then
-        bundle="$TOP_DIR/internal_bits/mi455x"
-        driver_package=$(jq -er '.amdgpu.driver_package | select(test("^[A-Za-z0-9][A-Za-z0-9._+~-]*\\.deb$"))' "$bundle/manifest.json")
-        firmware_package=$(jq -er '.amdgpu.firmware_package | select(test("^[A-Za-z0-9][A-Za-z0-9._+~-]*\\.deb$"))' "$bundle/manifest.json")
-        driver_packages=("$bundle/$driver_package" "$bundle/$firmware_package")
+        driver_packages=()
     else
         driver_version=$(jq -er '.version' <<< "$driver_metadata")
         driver_url="https://repo.radeon.com/amdgpu/${driver_version}/ubuntu"
@@ -77,14 +74,16 @@ deb [arch=amd64 signed-by=/etc/apt/keyrings/amdrocm.gpg] https://stable.repo.amd
 EOF
     fi
     apt update
-    if [[ "${driver_packages[0]}" == "amdgpu-dkms" ]]; then
-        configure_amdgpu_dkms_patches
-    fi
-    if ! apt install -y "${driver_packages[@]}"; then
-        for build_log in /var/lib/dkms/amdgpu/*/build/make.log; do
-            [[ ! -f "$build_log" ]] || tail -n 100 "$build_log" >&2
-        done
-        exit 1
+    if (( ${#driver_packages[@]} > 0 )); then
+        if [[ "${driver_packages[0]}" == "amdgpu-dkms" ]]; then
+            configure_amdgpu_dkms_patches
+        fi
+        if ! apt install -y "${driver_packages[@]}"; then
+            for build_log in /var/lib/dkms/amdgpu/*/build/make.log; do
+                [[ ! -f "$build_log" ]] || tail -n 100 "$build_log" >&2
+            done
+            exit 1
+        fi
     fi
     check_dkms_status amdgpu
     apt install -y "${rocm_packages[@]}"

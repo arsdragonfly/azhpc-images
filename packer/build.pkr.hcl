@@ -223,8 +223,8 @@ build {
       "az storage blob download --account-name azhpcstoralt --auth-mode login -c \"$BUNDLE_CONTAINER\" -n \"$BUNDLE_BLOB\" -f \"$bundle\" --no-progress --only-show-errors",
       "printf '%s  %s\\n' \"$BUNDLE_SHA256\" \"$bundle\" | sha256sum --check --strict",
       "test ! -e '${path.root}/../internal_bits/mi455x'",
-      "tar -xzf \"$bundle\" --no-same-owner -C '${path.root}/..' internal_bits/mi455x",
-      "test -s '${path.root}/../internal_bits/mi455x/manifest.json' || { echo 'MI455X driver archive is missing internal_bits/mi455x/manifest.json' >&2; exit 1; }",
+      "tar -xf \"$bundle\" --no-same-owner -C '${path.root}/..' internal_bits/mi455x",
+      "compgen -G '${path.root}/../internal_bits/mi455x/debs/*.deb' >/dev/null || { echo 'MI455X private archive contains no .deb files under internal_bits/mi455x/debs/' >&2; exit 1; }",
     ]
   }
 

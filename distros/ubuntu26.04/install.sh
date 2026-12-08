@@ -36,7 +36,7 @@ source ${UTILS_DIR}/utilities.sh
 ./install_utils.sh
 
 if [[ "$(sku_network_mode)" == "ainic" ]]; then
-    bash "$COMPONENT_DIR/install_ainic.sh"
+    bash "$COMPONENT_DIR/install_mi455x_private_bits.sh"
 else
     $COMPONENT_DIR/install_doca.sh
 fi
