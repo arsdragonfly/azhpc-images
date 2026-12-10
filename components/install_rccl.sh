@@ -12,9 +12,14 @@ RCCL_TEST_GIT_ARGS=()
 if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
     rocm_metadata=$(get_component_config "rocm")
     rocm_version=$(jq -r '.version' <<< "$rocm_metadata")
+    if [[ "${SKU:-}" == "MI455X" ]]; then
+        rccl_test_gpu_targets="gfx1250"
+    else
+        rccl_test_gpu_targets="gfx90a;gfx942;gfx1250"
+    fi
     # TODO: AMD upstream needs to provide the missing /opt/rocm/.info link.
     # Revisit the ROCM_PATH override once that compatibility link is available.
-    RCCL_TEST_CMAKE_ARGS=(-DROCM_PATH=/opt/rocm/core -DGPU_TARGETS="gfx90a;gfx942;gfx1250" -DCMAKE_INSTALL_RPATH=/opt/rocm/lib -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON)
+    RCCL_TEST_CMAKE_ARGS=(-DROCM_PATH=/opt/rocm/core -DGPU_TARGETS="${rccl_test_gpu_targets}" -DCMAKE_INSTALL_RPATH=/opt/rocm/lib -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON)
     RCCL_TEST_GIT_ARGS=(--branch "therock-${rocm_version}")
 fi
 
@@ -23,12 +28,9 @@ if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
     rccl_version=$(awk -F '"' '/^set\(PACKAGE_VERSION "/ {print $2; exit}' /opt/rocm/lib/cmake/rccl/rccl-config-version.cmake)
     [[ "$rccl_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
     write_component_version "RCCL" "$rccl_version"
-    if [[ "${SKU:-}" == "MI455X" && "${TARGET_NODE_TYPE:-}" == "baremetal_1p" ]]; then
-        # Ship the packaged library without building the hardware-validation suite.
-        mkdir -p /opt/rccl
-        ln -sfn /opt/rocm/lib /opt/rccl/lib
-        exit 0
-    fi
+    # Validation telemetry scripts inspect /opt/rccl/lib/librccl.so directly.
+    mkdir -p /opt/rccl
+    ln -sfn /opt/rocm/lib /opt/rccl/lib
 elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     dnf install -y rccl rccl-devel rccl-unittests
     write_component_version "RCCL" "$(rpm -q --queryformat '%{VERSION}-%{RELEASE}' rccl)"
@@ -154,7 +156,7 @@ if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     apt install -y libpci-dev
 fi
 if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-    apt install -y libibumad-dev
+    apt install -y libibumad-dev autoconf automake libtool
 fi
 
 # Upstream linux-rdma/perftest has full ROCm/HIP support, superseding the
