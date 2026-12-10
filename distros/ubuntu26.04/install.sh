@@ -37,6 +37,10 @@ source ${UTILS_DIR}/utilities.sh
 
 if [[ "$(sku_network_mode)" == "ainic" ]]; then
     bash "$COMPONENT_DIR/install_mi455x_private_bits.sh"
+    # Blacklist mana_ib — MANA RDMA exists on MI455X bare-metal hosts, but is not
+    # mature enough yet for production use. The mana ethernet driver is unaffected.
+    # Re-enable with: sudo rm /etc/modprobe.d/blacklist-mana-ib.conf && sudo update-initramfs -u && sudo modprobe mana_ib
+    echo "blacklist mana_ib" | tee /etc/modprobe.d/blacklist-mana-ib.conf
 else
     $COMPONENT_DIR/install_doca.sh
 fi
