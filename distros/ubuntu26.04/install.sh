@@ -134,11 +134,12 @@ $COMPONENT_DIR/add-udev-rules.sh
 $COMPONENT_DIR/copy_test_file.sh
 
 # disable cloud-init
+$COMPONENT_DIR/disable_cloudinit.sh
+
 if [[ "$SKU" == "MI455X" ]]; then
     rm -rf -- "$TOP_DIR/internal_bits/mi455x"
-    printf 'datasource_list: [NoCloud, None]\n' > /etc/cloud/cloud.cfg.d/99-mi455x-datasource.cfg
+    $COMPONENT_DIR/install_mi455x_imds_ssh.sh
 else
-    $COMPONENT_DIR/disable_cloudinit.sh
     $COMPONENT_DIR/setup_sku_customizations.sh
 fi
 
