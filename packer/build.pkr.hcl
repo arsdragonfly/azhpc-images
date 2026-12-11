@@ -263,7 +263,7 @@ build {
 
   provisioner "file" {
     name        = "(Baremetal 1P) Upload baremetal overlay files"
-    except      = local.specialized_sig ? [] : ["azure-arm.hpc"]
+    except      = local.use_baremetal_overlay ? [] : ["azure-arm.hpc"]
     source      = "${path.root}/../../baremetal/"
     destination = "/home/${local.ssh_username}/azhpc-images"
   }
@@ -291,7 +291,7 @@ build {
       "REFRESH_MODE=${local.refresh_mode}",
     ]
     inline = [
-      "cd /home/${local.ssh_username}/azhpc-images/distros/${local.os_script_folder_name}/; if [[ \"${local.specialized_sig}\" == \"true\" ]]; then bash ${local.install_script_name} ${local.gpu_platform} ${local.gpu_sku} \"${var.ado_access_token}\" \"${local.baremetal_1p_login_user}\" \"${var.baremetal_1p_login_passwd}\"; else bash ${local.install_script_name} ${local.gpu_platform} ${local.gpu_sku}; fi",
+      "cd /home/${local.ssh_username}/azhpc-images/distros/${local.os_script_folder_name}/; if [[ \"${local.use_baremetal_overlay}\" == \"true\" ]]; then bash ${local.install_script_name} ${local.gpu_platform} ${local.gpu_sku} \"${var.ado_access_token}\" \"${local.baremetal_1p_login_user}\" \"${var.baremetal_1p_login_passwd}\"; else bash ${local.install_script_name} ${local.gpu_platform} ${local.gpu_sku}; fi",
     ]
   }
 
@@ -538,7 +538,8 @@ build {
     inline_shebang = "/bin/bash -e"
     environment_vars = [
       "TARGET_NODE_TYPE=${local.target_node_type}",
-      "GENERALIZED_BAREMETAL=${local.mi455x_baremetal}",
+      "GPU_SKU=${local.gpu_sku}",
+      "SSH_USERNAME=${local.ssh_username}",
     ]
     inline = local.skip_create_artifacts ? [
       "echo 'Skipping deprovision epilog (skip_create_artifacts=true)'"

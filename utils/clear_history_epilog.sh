@@ -214,8 +214,9 @@ verify_final_cleanup
 
 
 # Switch to the root user
+login_user="${SSH_USERNAME:-azhpcuser}"
 sudo -s <<EOF
-if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != "baremetal_1p" || "${GENERALIZED_BAREMETAL:-false}" == "true" ]]; then
+if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != "baremetal_1p" ]]; then
     # Empty machine information
     cat /dev/null > /etc/machine-id
 
@@ -232,6 +233,46 @@ if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != "baremetal_1p" || "${GENERALIZE
     waagent -deprovision+user -force
 else
     apt -y remove walinuxagent 2>/dev/null || true
+    if [[ "${GPU_SKU:-}" == "MI455X" ]]; then
+        set -e
+        cd /
+        # Ensure unique per-node identity and SSH host keys on first boot.
+        truncate -s 0 /etc/machine-id
+        if [[ -f /var/lib/dbus/machine-id && ! -L /var/lib/dbus/machine-id ]]; then
+            rm -f /var/lib/dbus/machine-id
+        fi
+        rm -f /etc/ssh/ssh_host_*
+
+        # Scrub all build-time SSH authorized_keys and Packer staging artifacts.
+        rm -f "/home/${login_user}/.ssh/authorized_keys"
+        rm -f "/home/${login_user}/.ssh/authorized_keys.d/imds"
+        rm -f /root/.ssh/authorized_keys
+        rm -rf "/home/${login_user}/azhpc-images" "/home/${login_user}/packer_pubkeys.tar"
+        (
+            shopt -s dotglob nullglob
+            rm -rf -- /root/*
+        )
+
+        # Disable password auth while keeping ${login_user} unlocked for IMDS SSH keys.
+        usermod -p '!!' root
+        usermod -p '*' "${login_user}"
+
+        # Pre-capture verification for specialized MI455X BMIv2 images.
+        systemctl is-enabled --quiet azhpc-imds-ssh-keys.service
+        systemctl is-enabled --quiet azhpc-ssh-host-keys.service
+        if [[ -s /etc/machine-id ]]; then
+            echo "ERROR: /etc/machine-id is not empty" >&2
+            exit 1
+        fi
+        if compgen -G '/etc/ssh/ssh_host_*_key' >/dev/null; then
+            echo "ERROR: SSH host keys were not removed before capture" >&2
+            exit 1
+        fi
+        if [[ -n "\$(find /home /root -maxdepth 4 -type f -name 'authorized_keys*' 2>/dev/null)" ]]; then
+            echo "ERROR: Baked authorized_keys files remain before capture" >&2
+            exit 1
+        fi
+    fi
 fi
 
 # Delete the last line of the file /etc/sysconfig/network-scripts/ifcfg-eth0 -> cloud-init issue on alma distros
@@ -240,7 +281,7 @@ then
     sed -i '$ d' /etc/sysconfig/network-scripts/ifcfg-eth0
 fi
 
-if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != "baremetal_1p" || "${GENERALIZED_BAREMETAL:-false}" == "true" ]]; then
+if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != "baremetal_1p" ]]; then
     # Clear the sudoers.d folder - last user information
     (
         shopt -s dotglob nullglob

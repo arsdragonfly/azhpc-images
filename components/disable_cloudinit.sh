@@ -60,6 +60,7 @@ else
     if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_1p" ]]; then
         bash -c "cat > /etc/netplan/net.yaml" <<'EOF'
 network:
+  version: 2
   ethernets:
     mana-nics:
       dhcp4: true
@@ -68,6 +69,7 @@ network:
         name: e*
     eth0:
       dhcp4: true
+      optional: true
 EOF
 
         chmod 600 /etc/netplan/net.yaml

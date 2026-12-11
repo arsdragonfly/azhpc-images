@@ -721,21 +721,22 @@ locals {
 }
 
 locals {
-  nvlink_rackscale = startswith(local.gpu_sku, "GB") || startswith(local.gpu_sku, "VR")
-  mi455x_baremetal = local.gpu_sku == "MI455X" && local.target_node_type == "baremetal_1p"
-  specialized_sig = local.target_node_type == "baremetal_1p" && !local.mi455x_baremetal
+  nvlink_rackscale      = startswith(local.gpu_sku, "GB") || startswith(local.gpu_sku, "VR")
+  mi455x_baremetal      = local.gpu_sku == "MI455X" && local.target_node_type == "baremetal_1p"
+  specialized_sig       = local.target_node_type == "baremetal_1p"
+  use_baremetal_overlay = local.target_node_type == "baremetal_1p" && !local.mi455x_baremetal
   _mi455x_valid = !local.mi455x_baremetal || (
     local.os_version == "ubuntu_26.04" && local.kernel_version == "7.0" &&
     local.build_vm_size != local.target_vm_size &&
     local.create_image && local.is_experimental_image && local.create_vhd &&
-    (var.sig_image_name == "" || var.sig_image_name == "Experimental") &&
+    (var.sig_image_name == "" || var.sig_image_name == "Experimental-specialized") &&
     !local.refresh_mode && !var.skip_hpc && !local.skip_prerequisites &&
     can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.internal_bits_container_name)) &&
     can(regex("^[A-Za-z0-9][A-Za-z0-9._-]*$", var.internal_bits_blob_name)) &&
     lower(var.internal_bits_blob_name) != "none" &&
     can(regex("^[a-f0-9]{64}$", var.internal_bits_sha256))
   )
-  _mi455x_check = local._mi455x_valid ? true : file("ERROR: MI455X requires Ubuntu 26.04/kernel 7.0, an Azure build VM, Experimental SIG plus VHD, and a private driver archive with SHA-256.")
+  _mi455x_check = local._mi455x_valid ? true : file("ERROR: MI455X requires Ubuntu 26.04/kernel 7.0, an Azure build VM, Experimental-specialized SIG plus VHD, and a private driver archive with SHA-256.")
 }
 
 # =============================================================================
@@ -765,7 +766,7 @@ variable "baremetal_1p_login_passwd" {
 
 locals {
   baremetal_1p_login_user = coalesce(var.baremetal_1p_login_user, local.ssh_username)
-  _baremetal_1p_creds_valid = !local.specialized_sig || (
+  _baremetal_1p_creds_valid = !local.use_baremetal_overlay || (
     var.ado_access_token != null && var.ado_access_token != "" &&
     local.baremetal_1p_login_user != null && local.baremetal_1p_login_user != "" &&
     var.baremetal_1p_login_passwd != null && var.baremetal_1p_login_passwd != ""
@@ -887,6 +888,7 @@ locals {
     local.gpu_sku == "GB200" && local.target_node_type == "baremetal_1p" ? "GB200F-" :
     local.gpu_sku == "VR200" && startswith(local.target_node_type, "azure_vm_") ? "VR200-" :
     local.gpu_sku == "VR200" && local.target_node_type == "baremetal_1p" ? "VR200F-" :
+    local.gpu_sku == "MI455X" && local.target_node_type == "baremetal_1p" ? "MI455XF-" :
     local.gpu_sku == "NCv6"  ? "NCv6-" :
     ""
   )
@@ -921,6 +923,10 @@ locals {
       }
     }
   }
-  internal_sig_image_definition = (local.skip_create_artifacts || local.is_experimental_image) ? (local.architecture == "x86_64" ? "Experimental" : "Experimental-arm64") : local.os_family == "rhel" ? var.sig_image_name : local.internal_sig_image_definition_details[local.azl_base_image_type][local.os_family][local.distro_version]
+  internal_sig_image_definition = (local.skip_create_artifacts || local.is_experimental_image) ? (
+    local.specialized_sig
+      ? (local.architecture == "x86_64" ? "Experimental-specialized" : "Experimental-arm64-specialized")
+      : (local.architecture == "x86_64" ? "Experimental" : "Experimental-arm64")
+  ) : local.os_family == "rhel" ? var.sig_image_name : local.internal_sig_image_definition_details[local.azl_base_image_type][local.os_family][local.distro_version]
   sig_image_name                = var.sig_image_name != "" ? var.sig_image_name : local.internal_sig_image_definition
 }
