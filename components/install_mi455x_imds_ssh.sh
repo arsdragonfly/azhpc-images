@@ -260,7 +260,7 @@ cat > /etc/systemd/system/azhpc-ssh-host-keys.service <<'EOF'
 [Unit]
 Description=Regenerate missing OpenSSH host keys on first boot
 ConditionPathExistsGlob=!/etc/ssh/ssh_host_*_key
-Before=ssh.service ssh.socket
+Before=ssh.service
 After=local-fs.target
 
 [Service]
@@ -280,7 +280,7 @@ cat > /etc/systemd/system/azhpc-imds-ssh-keys.service <<'EOF'
 Description=Fetch SSH authorized keys from Azure IMDS (MI455X BMIv2)
 After=network-online.target systemd-networkd.service
 Wants=network-online.target
-Before=ssh.service ssh.socket
+Before=ssh.service
 
 [Service]
 Type=oneshot
