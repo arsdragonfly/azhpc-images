@@ -618,12 +618,13 @@ locals {
 
   _sig_replication_default = ["southcentralus", "northcentralus", "westcentralus", "westus", "westus2", "westus3", "eastus", "eastus2", "centralus", "centraluseuap"]
   _sig_replication_regions_map = {
-    "MI300X"             = ["westus", "francecentral", "eastus2euap"]
-    "NCv6"               = ["centraluseuap", "westus2", "southeastasia"]
-    "GB200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope"]
-    "GB200_baremetal_1p" = ["southeastus5", "northeastus5", "centralus", "westeurope", "eastus2euap"]
-    "VR200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope","canadacentral"]
-    "A100"               = concat(local._sig_replication_default, ["japaneast", "westeurope"])
+    "MI300X"              = ["westus", "francecentral", "eastus2euap"]
+    "MI455X_baremetal_1p" = concat(local._sig_replication_default, ["westeurope"])
+    "NCv6"                = ["centraluseuap", "westus2", "southeastasia"]
+    "GB200"               = ["centraluseuap", "eastus2euap", "northeurope", "westeurope"]
+    "GB200_baremetal_1p"  = ["southeastus5", "northeastus5", "centralus", "westeurope", "eastus2euap"]
+    "VR200"               = ["centraluseuap", "eastus2euap", "northeurope", "westeurope", "canadacentral"]
+    "A100"                = concat(local._sig_replication_default, ["japaneast", "westeurope"])
   }
 
   first_party_sig_replication_regions = concat(
